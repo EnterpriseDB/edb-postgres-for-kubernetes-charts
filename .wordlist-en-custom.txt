@@ -82,6 +82,7 @@ priorityClassName
 proxyImageName
 pullPolicy
 rbac
+rc
 readinessProbe
 remoteBuild
 replicaCount
