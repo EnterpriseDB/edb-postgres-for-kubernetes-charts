@@ -98,7 +98,7 @@ jobs:
           kubectl -n test-ignore apply -f hack/samples/ep4k-cluster.yaml
           kubectl -n test-ignore get pods 2>&1 >/dev/null | grep 'No resources found'
 
-  deploy-ep4k-lts:
+  deploy-ep4k-lts-v128:
     runs-on: ubuntu-22.04
     needs:
       - change-triage
