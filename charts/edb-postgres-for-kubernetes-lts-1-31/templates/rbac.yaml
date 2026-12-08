@@ -113,6 +113,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-database-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -139,6 +143,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-database-view
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -161,6 +169,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-publication-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -187,6 +199,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-publication-view
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -209,6 +225,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-subscription-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -235,6 +255,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-subscription-view
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -257,6 +281,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-backup-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -283,6 +311,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-cluster-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -311,6 +343,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-clusterimagecatalog-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -337,6 +373,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-databaserole-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -363,6 +403,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-imagecatalog-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -389,6 +433,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-pooler-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -415,6 +463,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-scheduledbackup-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
