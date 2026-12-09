@@ -79,13 +79,13 @@ To create a new release of the selected chart, follow these steps:
         # LTS charts stay on the minor line already in Chart.yaml,
         # the regular chart takes the newest release
         case "$CHART" in
-          *-lts-*) PG4K_LINE=$(echo $OLD_PG4K_VERSION | cut -d. -f1,2) ;;
-          *)       PG4K_LINE="[0-9]+.[0-9]+" ;;
+          *-lts-*) PG4K_LINE="$(echo $OLD_PG4K_VERSION | cut -d. -f1,2)." ;;
+          *)       PG4K_LINE="" ;;
         esac
         NEW_PG4K_VERSION=$(
           gh api "https://api.github.com/repos/EnterpriseDB/cloud-native-postgres/tags" --paginate | \
           jq -r --arg line "$PG4K_LINE" \
-            '[.[] | select(.name | test("^v" + $line + "\\.[0-9]+$"))][0].name | ltrimstr("v")')
+            '[.[] | select(.name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$") and startswith("v" + $line))][0].name // empty | ltrimstr("v")')
         echo $NEW_PG4K_VERSION
         ```
 
