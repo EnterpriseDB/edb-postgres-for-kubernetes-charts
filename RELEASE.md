@@ -1,7 +1,8 @@
 # Release Process
 
-This repo contains four helm charts: [edb-postgres-for-kubernetes](./charts/edb-postgres-for-kubernetes)
+This repo contains five helm charts: [edb-postgres-for-kubernetes](./charts/edb-postgres-for-kubernetes)
 , [edb-postgres-for-kubernetes-lts-1-28](./charts/edb-postgres-for-kubernetes-lts-1-28)
+, [edb-postgres-for-kubernetes-lts-1-31](./charts/edb-postgres-for-kubernetes-lts-1-31)
 , [edb-postgres-distributed-for-kubernetes](./charts/edb-postgres-distributed-for-kubernetes), and
 [edb-cloudnativepg-global-cluster](./charts/edb-cloudnativepg-global-cluster).
 All the charts are available through a single [repository](http://enterprisedb.github.io/edb-postgres-for-kubernetes-charts),
@@ -13,29 +14,38 @@ release of each EDB operator.
 I.e., even if we have several supported release
 branches, we will only target the most advanced point release.
 
-**Exception**: `edb-postgres-for-kubernetes-lts-1-28` tracks the PG4K `1.28.x`
-LTS line specifically, not the overall latest PG4K release. When releasing
-this chart, always target the latest point release **within the `1.28.x`
-series**, never the newest tag across all lines.
+**Exception**: each `edb-postgres-for-kubernetes-lts-X-Y` chart tracks the
+PG4K `X.Y.x` LTS line specifically, not the overall latest PG4K release. When
+releasing an LTS chart, always target the latest point release **within its
+own series**, never the newest tag across all lines.
 
 ## Charts
 
-1. [Releasing the `edb-postgres-for-kubernetes` chart](#releasing-the-edb-postgres-for-kubernetes-chart)
-2. [Releasing the `edb-postgres-for-kubernetes-lts-1-28` chart](#releasing-the-edb-postgres-for-kubernetes-lts-1-28-chart)
-3. [Releasing the `edb-postgres-distributed-for-kubernetes` or `edb-cloudnativepg-global-cluster` chart](#releasing-the-edb-postgres-distributed-for-kubernetes-chart)
+1. [Releasing the `edb-postgres-for-kubernetes` and `edb-postgres-for-kubernetes-lts` charts](#releasing-the-edb-postgres-for-kubernetes-and-edb-postgres-for-kubernetes-lts-charts)
+2. [Releasing the `edb-postgres-distributed-for-kubernetes` or `edb-cloudnativepg-global-cluster` chart](#releasing-the-edb-postgres-distributed-for-kubernetes-chart)
 
-## Releasing the `edb-postgres-for-kubernetes` chart
+## Releasing the `edb-postgres-for-kubernetes` and `edb-postgres-for-kubernetes-lts` charts
 
-To create a new release of the `edb-postgres-for-kubernetes` chart,
-follow these steps:
+The steps are the same for the `edb-postgres-for-kubernetes` chart and for
+every LTS chart. Start by selecting the chart you are releasing:
 
+```bash
+CHART="edb-postgres-for-kubernetes" # or "edb-postgres-for-kubernetes-lts-1-28", "edb-postgres-for-kubernetes-lts-1-31"
+```
+
+An LTS chart packages the EDB Postgres for Kubernetes (PG4K) operator for
+one LTS line specifically. Unlike `edb-postgres-for-kubernetes`, it must
+**never** track the overall latest PG4K release: only point releases within
+its own series.
+
+To create a new release of the selected chart, follow these steps:
 
 1. Check the current chart version by inspecting the `version` field in
-   `charts/edb-postgres-for-kubernetes/Chart.yaml`.
+   `charts/$CHART/Chart.yaml`.
 
     ```bash
-    OLD_VERSION=$(yq -r '.version' charts/edb-postgres-for-kubernetes/Chart.yaml)
-    OLD_PG4K_VERSION=$(yq -r '.appVersion' charts/edb-postgres-for-kubernetes/Chart.yaml)
+    OLD_VERSION=$(yq -r '.version' charts/$CHART/Chart.yaml)
+    OLD_PG4K_VERSION=$(yq -r '.appVersion' charts/$CHART/Chart.yaml)
     echo $OLD_VERSION
     ```
 
@@ -47,53 +57,63 @@ follow these steps:
     NEW_VERSION="X.Y.Z"
     ```
 
-3. Create a branch named `release/edb-postgres-for-kubernetes-vX.Y.Z`
+3. Create a branch named `release/<chart>-vX.Y.Z`
     and switch to it
 
     ```bash
-    git switch --create release/edb-postgres-for-kubernetes-v$NEW_VERSION
+    git switch --create release/$CHART-v$NEW_VERSION
     ```
 
-4. Update the `.version` in `charts/edb-postgres-for-kubernetes/Chart.yaml` to `"X.Y.Z"`
+4. Update the `.version` in `charts/$CHART/Chart.yaml` to `"X.Y.Z"`
 
     ```bash
-    sed -i -E "s/^version: \"([0-9]+.?)+\"/version: \"$NEW_VERSION\"/" charts/edb-postgres-for-kubernetes/Chart.yaml
+    sed -i -E "s/^version: \".*\"/version: \"$NEW_VERSION\"/" charts/$CHART/Chart.yaml
     ```
 
 5. Update everything else as required, if releasing due to a new
-    `edb-postgres-for-kubernetes` version being released, you might
-    want to:
+    PG4K version being released, you might want to:
 
-    1. Find the latest `edb-postgres-for-kubernetes` version by running:
+    1. Find the latest PG4K version by running:
 
         ```bash
+        # LTS charts stay on the minor line already in Chart.yaml,
+        # the regular chart takes the newest release
+        case "$CHART" in
+          *-lts-*) PG4K_LINE="$(echo $OLD_PG4K_VERSION | cut -d. -f1,2)." ;;
+          *)       PG4K_LINE="" ;;
+        esac
         NEW_PG4K_VERSION=$(
-          gh api "https://api.github.com/repos/EnterpriseDB/cloud-native-postgres/tags" | \
-          jq -r '.[0].name | ltrimstr("v")')
+          gh api "https://api.github.com/repos/EnterpriseDB/cloud-native-postgres/tags" --paginate | \
+          jq -r --arg line "$PG4K_LINE" \
+            '[.[] | select(.name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$") and startswith("v" + $line))][0].name // empty | ltrimstr("v")')
         echo $NEW_PG4K_VERSION
         ```
 
-    2. Update `.appVersion` in [Chart.yaml](./charts/edb-postgres-for-kubernetes/Chart.yaml)
-        file
+        For an LTS chart, do **not** drop the line filter: without it the
+        command returns the newest tag across all lines, which would
+        silently jump the chart to a newer minor version and defeat the
+        purpose of having a dedicated LTS chart.
+
+    2. Update `.appVersion` in the `Chart.yaml` file
 
         ```bash
-        sed -i -E "s/^appVersion: \"([0-9]+.?)+\"/appVersion: \"$NEW_PG4K_VERSION\"/" \
-          charts/edb-postgres-for-kubernetes/Chart.yaml
+        sed -i -E "s/^appVersion: \".*\"/appVersion: \"$NEW_PG4K_VERSION\"/" \
+          charts/$CHART/Chart.yaml
         ```
 
-    3. Update [crds.yaml](./charts/edb-postgres-for-kubernetes/templates/crds/crds.yaml),
+    3. Update `templates/crds/crds.yaml`,
         which can be built using
         [kustomize](https://kustomize.io/) from the [PG4K repo](https://github.com/EnterpriseDB/cloud-native-postgres)
         using kustomize [remoteBuild](https://github.com/kubernetes-sigs/kustomize/blob/master/examples/remoteBuild.md)
         running:
 
         ```bash
-        echo '{{- if .Values.crds.create }}' > ./charts/edb-postgres-for-kubernetes/templates/crds/crds.yaml
-        kustomize build https://github.com/EnterpriseDB/cloud-native-postgres/config/helm/\?ref\=v$NEW_PG4K_VERSION >> ./charts/edb-postgres-for-kubernetes/templates/crds/crds.yaml
-        echo '{{- end }}' >> ./charts/edb-postgres-for-kubernetes/templates/crds/crds.yaml
+        echo '{{- if .Values.crds.create }}' > ./charts/$CHART/templates/crds/crds.yaml
+        kustomize build https://github.com/EnterpriseDB/cloud-native-postgres/config/helm/\?ref\=v$NEW_PG4K_VERSION >> ./charts/$CHART/templates/crds/crds.yaml
+        echo '{{- end }}' >> ./charts/$CHART/templates/crds/crds.yaml
         ```
 
-    4. To update the files in the [templates](./charts/edb-postgres-for-kubernetes/templates) directory, you can diff the previous
+    4. To update the files in the `templates` directory, you can diff the previous
         PG4K release YAML against the new one to find what should be updated. E.g.,
 
         ```bash
@@ -109,7 +129,13 @@ follow these steps:
         vimdiff pg4k-${OLD_PG4K_VERSION}.yaml pg4k-${NEW_PG4K_VERSION}.yaml
         ```
 
-    5. Update [values.yaml](./charts/edb-postgres-for-kubernetes/values.yaml) if needed
+        Alternatively, diff the RBAC/manager/webhook manifests between the old and
+        new PG4K version. The most reliable way is to check out the
+        `EnterpriseDB/cloud-native-postgres` repo at both tags and run
+        `kustomize build config/default` for each, then diff the two outputs
+        and apply only the genuine upstream differences.
+
+    5. Update `values.yaml` if needed
 
        NOTE: updating `values.yaml` just for the PG4K version is not necessary,
        as the value should default to the `appVersion` in `Chart.yaml`
@@ -124,16 +150,16 @@ follow these steps:
 
     ```bash
     git add -p .
-    git commit -S -s -m "Release edb-postgres-for-kubernetes-v$NEW_VERSION" --edit
+    git commit -S -s -m "Release $CHART-v$NEW_VERSION" --edit
     ```
 
 8. Push the new branch
 
     ```bash
-    git push --set-upstream origin release/edb-postgres-for-kubernetes-v$NEW_VERSION
+    git push --set-upstream origin release/$CHART-v$NEW_VERSION
     ```
 
-9. A PR named `Release edb-postgres-for-kubernetes-vX.Y.Z` should be
+9. A PR named `Release <chart>-vX.Y.Z` should be
     automatically created
 10. Wait for all the checks to pass
 11. Two approvals are required to merge the PR.
@@ -141,8 +167,8 @@ follow these steps:
     from another maintainer.
     Otherwise, request two approvals from maintainers.
 12. Merge the PR squashing all commits and **taking care to keep the commit message to be
-    `Release edb-postgres-for-kubernetes-vX.Y.Z`**
-13. A release `edb-postgres-for-kubernetes-vX.Y.Z` should be automatically created by an action,
+    `Release <chart>-vX.Y.Z`**
+13. A release `<chart>-vX.Y.Z` should be automatically created by an action,
     which will then trigger the release action.
     Verify they both are successful.
 14. Once done, you should be able to run:
@@ -153,139 +179,7 @@ follow these steps:
     helm search repo edb
     ```
 
-    and be able to see the new version `X.Y.Z` as `CHART VERSION` for `edb-postgres-for-kubernetes`
-
-## Releasing the `edb-postgres-for-kubernetes-lts-1-28` chart
-
-This chart packages the EDB Postgres for Kubernetes (PG4K) operator for the
-`1.28.x` LTS line specifically. Unlike `edb-postgres-for-kubernetes`, it must
-**never** track the overall latest PG4K release: only point releases within
-the `1.28.x` series.
-
-To create a new release of the `edb-postgres-for-kubernetes-lts-1-28` chart,
-follow these steps:
-
-1. Check the current chart version by inspecting the `version` field in
-   `charts/edb-postgres-for-kubernetes-lts-1-28/Chart.yaml`.
-
-    ```bash
-    OLD_VERSION=$(yq -r '.version' charts/edb-postgres-for-kubernetes-lts-1-28/Chart.yaml)
-    OLD_PG4K_VERSION=$(yq -r '.appVersion' charts/edb-postgres-for-kubernetes-lts-1-28/Chart.yaml)
-    echo $OLD_VERSION
-    ```
-
-2. Determine the next chart version based on the type of update in the
-   PG4K `1.28.x` release, following semantic versioning best practices.
-   For reference, use `X.Y.Z` as the new version.
-
-    ```bash
-    NEW_VERSION="X.Y.Z"
-    ```
-
-3. Create a branch named `release/edb-postgres-for-kubernetes-lts-1-28-vX.Y.Z`
-    and switch to it
-
-    ```bash
-    git switch --create release/edb-postgres-for-kubernetes-lts-1-28-v$NEW_VERSION
-    ```
-
-4. Update the `.version` in `charts/edb-postgres-for-kubernetes-lts-1-28/Chart.yaml` to `"X.Y.Z"`
-
-    ```bash
-    sed -i -E "s/^version: \"([0-9]+.?)+\"/version: \"$NEW_VERSION\"/" charts/edb-postgres-for-kubernetes-lts-1-28/Chart.yaml
-    ```
-
-5. Update everything else as required, if releasing due to a new
-    PG4K `1.28.x` point release, you might want to:
-
-    1. Find the latest PG4K version **within the `1.28.x` line** by running:
-
-        ```bash
-        NEW_PG4K_VERSION=$(
-          gh api "https://api.github.com/repos/EnterpriseDB/cloud-native-postgres/tags" --paginate | \
-          jq -r '[.[] | select(.name | test("^v1\\.28\\.[0-9]+$"))][0].name | ltrimstr("v")')
-        echo $NEW_PG4K_VERSION
-        ```
-
-        Do **not** reuse the `edb-postgres-for-kubernetes` command above
-        unmodified: without the `1.28.x` filter it returns the newest tag
-        across all lines, which would silently jump this chart to a newer
-        minor version and defeat the purpose of having a dedicated LTS chart.
-
-    2. Update `.appVersion` in [Chart.yaml](./charts/edb-postgres-for-kubernetes-lts-1-28/Chart.yaml)
-        file
-
-        ```bash
-        sed -i -E "s/^appVersion: \"([0-9]+.?)+\"/appVersion: \"$NEW_PG4K_VERSION\"/" \
-          charts/edb-postgres-for-kubernetes-lts-1-28/Chart.yaml
-        ```
-
-    3. Update [crds.yaml](./charts/edb-postgres-for-kubernetes-lts-1-28/templates/crds/crds.yaml),
-        which can be built using
-        [kustomize](https://kustomize.io/) from the [PG4K repo](https://github.com/EnterpriseDB/cloud-native-postgres)
-        using kustomize [remoteBuild](https://github.com/kubernetes-sigs/kustomize/blob/master/examples/remoteBuild.md)
-        running:
-
-        ```bash
-        echo '{{- if .Values.crds.create }}' > ./charts/edb-postgres-for-kubernetes-lts-1-28/templates/crds/crds.yaml
-        kustomize build https://github.com/EnterpriseDB/cloud-native-postgres/config/helm/\?ref\=v$NEW_PG4K_VERSION >> ./charts/edb-postgres-for-kubernetes-lts-1-28/templates/crds/crds.yaml
-        echo '{{- end }}' >> ./charts/edb-postgres-for-kubernetes-lts-1-28/templates/crds/crds.yaml
-        ```
-
-    4. To update the files in the [templates](./charts/edb-postgres-for-kubernetes-lts-1-28/templates)
-        directory, diff the RBAC/manager/webhook manifests between the old and
-        new PG4K version. The most reliable way is to check out the
-        `EnterpriseDB/cloud-native-postgres` repo at both tags and run
-        `kustomize build config/default` for each, then diff the two outputs
-        and apply only the genuine upstream differences.
-
-    5. Update [values.yaml](./charts/edb-postgres-for-kubernetes-lts-1-28/values.yaml) if needed
-
-       NOTE: updating `values.yaml` just for the PG4K version is not necessary,
-       as the value should default to the `appVersion` in `Chart.yaml`
-
-
-6. Run `make docs schema` to regenerate the docs and the values schema as needed
-
-    ```bash
-    make docs schema
-    ```
-
-7. Commit and add the relevant information you wish in the commit message.
-
-    ```bash
-    git add -p .
-    git commit -S -s -m "Release edb-postgres-for-kubernetes-lts-1-28-v$NEW_VERSION" --edit
-    ```
-
-8. Push the new branch
-
-    ```bash
-    git push --set-upstream origin release/edb-postgres-for-kubernetes-lts-1-28-v$NEW_VERSION
-    ```
-
-9. A PR named `Release edb-postgres-for-kubernetes-lts-1-28-vX.Y.Z` should be
-   automatically created
-10. Wait for all the checks to pass
-11. Two approvals are required to merge the PR.
-    If you are a maintainer, you may approve the PR yourself and request an additional approval
-    from another maintainer.
-    Otherwise, request two approvals from maintainers.
-12. Merge the PR squashing all commits and **taking care to keep the commit message to be
-    `Release edb-postgres-for-kubernetes-lts-1-28-vX.Y.Z`**
-13. A release `edb-postgres-for-kubernetes-lts-1-28-vX.Y.Z` should be automatically created by an action,
-    which will then trigger the release action.
-    Verify they both are successful.
-14. Once done, you should be able to run:
-
-    ```bash
-    helm repo add edb https://enterprisedb.github.io/edb-postgres-for-kubernetes-charts
-    helm repo update
-    helm search repo edb
-    ```
-
-    and be able to see the new version `X.Y.Z` as `CHART VERSION` for `edb-postgres-for-kubernetes-lts-1-28`
-
+    and be able to see the new version `X.Y.Z` as `CHART VERSION` for the chart
 
 ## Releasing the `edb-postgres-distributed-for-kubernetes` chart
 
@@ -394,7 +288,7 @@ follow these steps:
     9. Update dependent `edb-postgres-for-kubernetes-lts-1-28` version in
        [Chart.yaml](./charts/edb-postgres-distributed-for-kubernetes/Chart.yaml) if needed
 
-6. From here onward, you can follow the steps of [PG4K Release](#releasing-the-edb-postgres-for-kubernetes-chart),
+6. From here onward, you can follow the steps of [PG4K Release](#releasing-the-edb-postgres-for-kubernetes-and-edb-postgres-for-kubernetes-lts-charts),
    starting from step 6.
 
 **IMPORTANT**: Take care to replace `edb-postgres-for-kubernetes` with

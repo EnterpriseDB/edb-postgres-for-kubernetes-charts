@@ -14,6 +14,7 @@ jobs:
       cnpg-gc-changed: ${{ steps.filter.outputs.cnpg-gc-changed }}
       ep4k-changed: ${{ steps.filter.outputs.ep4k-changed }}
       ep4k-lts-v128-changed: ${{ steps.filter.outputs.ep4k-lts-v128-changed }}
+      ep4k-lts-v131-changed: ${{ steps.filter.outputs.ep4k-lts-v131-changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -32,6 +33,8 @@ jobs:
               - 'charts/edb-postgres-for-kubernetes/**'
             ep4k-lts-v128-changed:
               - 'charts/edb-postgres-for-kubernetes-lts-1-28/**'
+            ep4k-lts-v131-changed:
+              - 'charts/edb-postgres-for-kubernetes-lts-1-31/**'
 
   deploy-ep4k:
     runs-on: ubuntu-22.04
@@ -95,7 +98,7 @@ jobs:
           kubectl -n test-ignore apply -f hack/samples/ep4k-cluster.yaml
           kubectl -n test-ignore get pods 2>&1 >/dev/null | grep 'No resources found'
 
-  deploy-ep4k-lts:
+  deploy-ep4k-lts-v128:
     runs-on: ubuntu-22.04
     needs:
       - change-triage
@@ -111,6 +114,30 @@ jobs:
         run: |
           helm upgrade --install edb-pg4k-lts-standalone --namespace postgresql-operator-system \
           --create-namespace charts/edb-postgres-for-kubernetes-lts-1-28 \
+          --set image.imageCredentials.password=${{ secrets.CS_PASSWORD }} \
+          --wait --timeout 10m
+      - name: Deploy a cluster
+        run: |
+          kubectl apply -f hack/samples/ep4k-cluster.yaml
+          PHASE="Cluster in healthy state"
+          kubectl wait --timeout=5m --for=jsonpath='{.status.phase}'="$PHASE" clusters/cluster-example
+
+  deploy-ep4k-lts-v131:
+    runs-on: ubuntu-22.04
+    needs:
+      - change-triage
+    if: needs.change-triage.outputs.ep4k-lts-v131-changed == 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Setup kind
+        uses: ./.github/actions/setup-kind
+      - name: Deploy using helm chart
+        run: |
+          helm upgrade --install edb-pg4k-lts-standalone --namespace postgresql-operator-system \
+          --create-namespace charts/edb-postgres-for-kubernetes-lts-1-31 \
           --set image.imageCredentials.password=${{ secrets.CS_PASSWORD }} \
           --wait --timeout 10m
       - name: Deploy a cluster

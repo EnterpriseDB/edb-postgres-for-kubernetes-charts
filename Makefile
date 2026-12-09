@@ -20,6 +20,8 @@ endif
 		> charts/edb-cloudnativepg-global-cluster/values.schema.json
 	helm schema-gen charts/edb-postgres-for-kubernetes-lts-1-28/values.yaml \
 		> charts/edb-postgres-for-kubernetes-lts-1-28/values.schema.json
+	helm schema-gen charts/edb-postgres-for-kubernetes-lts-1-31/values.yaml \
+		> charts/edb-postgres-for-kubernetes-lts-1-31/values.schema.json
 
 spellcheck: ## Runs the spellcheck on the project.
 	docker run --rm -v $(PWD):/tmp jonasbn/github-action-spellcheck:$(SPELL_CHECK_VERSION)
