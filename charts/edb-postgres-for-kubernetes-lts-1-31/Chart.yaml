@@ -20,12 +20,12 @@ type: application
 # The chart version continues the numbering of edb-postgres-for-kubernetes,
 # whose version was 0.29.2 (appVersion 1.30.2) at the point PG4K 1.31
 # branched off into its own LTS release line.
-version: "0.30.0-alpha.2"
+version: "0.30.0"
 # This is the version number of the application being deployed. This version number should be
 # incremented each time you make changes to the application. Versions are not expected to
 # follow Semantic Versioning. They should reflect the version the application is using.
 # It is recommended to use it with quotes.
-appVersion: "1.31.0-rc2"
+appVersion: "1.31.0"
 sources:
   - https://github.com/EnterpriseDB/edb-postgres-for-kubernetes-charts
 keywords:
