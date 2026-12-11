@@ -113,6 +113,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-database-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -139,6 +143,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-database-view
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -161,6 +169,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-publication-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -187,6 +199,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-publication-view
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -209,6 +225,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-subscription-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -235,6 +255,10 @@ metadata:
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-subscription-view
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 rules:
 - apiGroups:
   - postgresql.k8s.enterprisedb.io
@@ -255,6 +279,10 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-view
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
     {{- if .Values.rbac.aggregateClusterRoles }}
@@ -279,6 +307,10 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: {{ include "edb-postgres-for-kubernetes-lts.fullname" . }}-edit
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   labels:
     {{- include "edb-postgres-for-kubernetes-lts.labels" . | nindent 4 }}
     {{- if .Values.rbac.aggregateClusterRoles }}
