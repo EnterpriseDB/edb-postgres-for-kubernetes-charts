@@ -317,7 +317,7 @@ entries:
   edb-cloudnativepg-global-cluster:
   - apiVersion: v2
     appVersion: 2.2.0
-    created: "2026-11-19T14:36:22.488293301Z"
+    created: "2026-12-11T12:35:47.890986659Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -329,7 +329,7 @@ entries:
       repository: https://enterprisedb.github.io/edb-postgres-for-kubernetes-charts
       version: 0.27.4
     description: EDB CloudNativePG Global Cluster Helm Chart
-    digest: 412438b319699177bd42fc127cb98de38102bd503e09cf3f416dbd0900a2bd1d
+    digest: ed8528ddf6d4292c51cedd65281c7b2d17d2a7217619bd524feffcab36658bb5
     home: https://www.enterprisedb.com/products/postgresql-on-kubernetes-ha-clusters-k8s-containers-scalable
     icon: https://www.enterprisedb.com/themes/custom/edb_bootstrap_sass/edb-logo-disc-dark-2.svg
     keywords:
@@ -521,7 +521,7 @@ entries:
   edb-postgres-distributed-for-kubernetes:
   - apiVersion: v2
     appVersion: 1.2.2
-    created: "2026-11-19T14:36:22.508426065Z"
+    created: "2026-12-11T12:35:47.907644034Z"
     dependencies:
     - condition: cert-manager.enabled
       name: cert-manager
@@ -533,7 +533,7 @@ entries:
       repository: https://enterprisedb.github.io/edb-postgres-for-kubernetes-charts
       version: 0.27.3
     description: EDB Postgres Distributed for Kubernetes Helm Chart
-    digest: 28b52d330db96a089729e327147696dd2ae70fff1c3ffd529a02735f0f0bf499
+    digest: e3fd84fdeda67c764c85001b20b86a17f210cdcc25fd9c8dda5b409c7b12a327
     home: https://www.enterprisedb.com/products/postgresql-on-kubernetes-ha-clusters-k8s-containers-scalable
     icon: https://www.enterprisedb.com/themes/custom/edb_bootstrap_sass/edb-logo-disc-dark-2.svg
     keywords:
@@ -1211,6 +1211,33 @@ entries:
     - https://EnterpriseDB.github.io/edb-postgres-for-kubernetes-charts/edb-postgres-distributed-for-kubernetes-0.2.0.tgz
     version: 0.2.0
   edb-postgres-for-kubernetes:
+  - apiVersion: v2
+    appVersion: 1.31.0
+    created: "2026-12-11T12:35:47.914296811Z"
+    description: EDB Postgres for Kubernetes Helm Chart
+    digest: 18ba757c512567862b4b302317353a67392530598c5682ed3bf938b42704d7c4
+    home: https://www.enterprisedb.com/products/postgresql-on-kubernetes-ha-clusters-k8s-containers-scalable
+    icon: https://www.enterprisedb.com/themes/custom/edb_bootstrap_sass/edb-logo-disc-dark-2.svg
+    keywords:
+    - postgresql
+    - postgres
+    - database
+    - edb
+    - enterprisedb
+    maintainers:
+    - email: gabriele.bartolini@enterprisedb.com
+      name: gbartolini
+    - email: marco.nenciarini@enterprisedb.com
+      name: mnencia
+    - email: tao.li@enterprisedb.com
+      name: litaocdl
+    name: edb-postgres-for-kubernetes
+    sources:
+    - https://github.com/EnterpriseDB/edb-postgres-for-kubernetes-charts
+    type: application
+    urls:
+    - https://EnterpriseDB.github.io/edb-postgres-for-kubernetes-charts/edb-postgres-for-kubernetes-0.30.0.tgz
+    version: 0.30.0
   - apiVersion: v2
     appVersion: 1.30.2
     created: "2026-11-19T14:36:22.513957068Z"
@@ -1995,9 +2022,9 @@ entries:
   edb-postgres-for-kubernetes-lts-1-28:
   - apiVersion: v2
     appVersion: 1.28.6
-    created: "2026-11-19T14:36:22.520015109Z"
+    created: "2026-12-11T12:35:47.91995844Z"
     description: EDB Postgres for Kubernetes Helm Chart for LTS version 1.28
-    digest: 8243c11cec6dc09dedd95cd070a0b8484a9d6049d6053f5456704a9382c013fd
+    digest: 18c8b518a37d745b03d7910ffb948f6c7e6ec0547931dc21ab6de37bb784b1e7
     home: https://www.enterprisedb.com/products/postgresql-on-kubernetes-ha-clusters-k8s-containers-scalable
     icon: https://www.enterprisedb.com/themes/custom/edb_bootstrap_sass/edb-logo-disc-dark-2.svg
     keywords:
@@ -2074,4 +2101,32 @@ entries:
     urls:
     - https://EnterpriseDB.github.io/edb-postgres-for-kubernetes-charts/edb-postgres-for-kubernetes-lts-1-28-0.27.3.tgz
     version: 0.27.3
-generated: "2026-11-19T14:36:22.466008344Z"
+  edb-postgres-for-kubernetes-lts-1-31:
+  - apiVersion: v2
+    appVersion: 1.31.0-rc2
+    created: "2026-12-11T12:35:47.927687467Z"
+    description: EDB Postgres for Kubernetes Helm Chart for LTS version 1.31
+    digest: c1070ed2c4e231e36e15260c2e64859066578d2cd1d6b38cb1838d1215777bc9
+    home: https://www.enterprisedb.com/products/postgresql-on-kubernetes-ha-clusters-k8s-containers-scalable
+    icon: https://www.enterprisedb.com/themes/custom/edb_bootstrap_sass/edb-logo-disc-dark-2.svg
+    keywords:
+    - postgresql
+    - postgres
+    - database
+    - edb
+    - enterprisedb
+    maintainers:
+    - email: gabriele.bartolini@enterprisedb.com
+      name: gbartolini
+    - email: marco.nenciarini@enterprisedb.com
+      name: mnencia
+    - email: tao.li@enterprisedb.com
+      name: litaocdl
+    name: edb-postgres-for-kubernetes-lts-1-31
+    sources:
+    - https://github.com/EnterpriseDB/edb-postgres-for-kubernetes-charts
+    type: application
+    urls:
+    - https://EnterpriseDB.github.io/edb-postgres-for-kubernetes-charts/edb-postgres-for-kubernetes-lts-1-31-0.30.0-alpha.2.tgz
+    version: 0.30.0-alpha.2
+generated: "2026-12-11T12:35:47.865375837Z"
