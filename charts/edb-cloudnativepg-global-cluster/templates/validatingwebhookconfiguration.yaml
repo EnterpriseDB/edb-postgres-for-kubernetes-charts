@@ -20,7 +20,7 @@ metadata:
   name: pgd-operator-validating-webhook-configuration
   labels:
     {{- include "edb-cloudnativepg-global-cluster.labels" . | nindent 4 }}
-  {{- with .Values.rbac.annotations }}
+  {{- with .Values.commonAnnotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
