@@ -1,6 +1,6 @@
 # edb-cloudnativepg-global-cluster
 
-![Version: 2.1.0](https://img.shields.io/badge/Version-2.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 2.2.0](https://img.shields.io/badge/AppVersion-2.2.0-informational?style=flat-square)
+![Version: 2.1.1](https://img.shields.io/badge/Version-2.1.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 2.2.1](https://img.shields.io/badge/AppVersion-2.2.1-informational?style=flat-square)
 
 EDB CloudNativePG Global Cluster Helm Chart
 
@@ -24,7 +24,7 @@ EDB CloudNativePG Global Cluster Helm Chart
 | Repository | Name | Version |
 |------------|------|---------|
 | https://charts.jetstack.io | cert-manager | 1.16.1 |
-| https://enterprisedb.github.io/edb-postgres-for-kubernetes-charts | edb-postgres-for-kubernetes-lts(edb-postgres-for-kubernetes-lts-1-28) | 0.27.4 |
+| https://enterprisedb.github.io/edb-postgres-for-kubernetes-charts | edb-postgres-for-kubernetes-lts(edb-postgres-for-kubernetes-lts-1-28) | 0.27.6 |
 
 ## Values
 
@@ -49,8 +49,8 @@ EDB CloudNativePG Global Cluster Helm Chart
 | edb-postgres-for-kubernetes-lts.image.imageCredentials.create | bool | `false` |  |
 | edb-postgres-for-kubernetes-lts.image.repository | string | `"docker.enterprisedb.com/k8s/edb-postgres-for-cloudnativepg"` | Specifies the repository of the PG4K operator image |
 | fullnameOverride | string | `""` |  |
-| global | object | `{"pgdImageName":"postgresql-pgd:18.6-pgd650-expanded-ubi9","repository":"docker.enterprisedb.com/k8s"}` | Global values |
-| global.pgdImageName | string | `"postgresql-pgd:18.6-pgd650-expanded-ubi9"` | Specifies the pgd image name to be used for the operator, the image will be downloaded from global repository |
+| global | object | `{"pgdImageName":"postgresql-pgd:18.7-pgd651-expanded-ubi9","repository":"docker.enterprisedb.com/k8s"}` | Global values |
+| global.pgdImageName | string | `"postgresql-pgd:18.7-pgd651-expanded-ubi9"` | Specifies the pgd image name to be used for the operator, the image will be downloaded from global repository |
 | global.repository | string | `"docker.enterprisedb.com/k8s"` | Specifies the repository where the PG4K-PGD operator and operand image to be downloaded from |
 | hostNetwork | bool | `false` |  |
 | image | object | `{"imageCredentials":{"create":true,"name":"edb-pull-secret","password":"","registry":"docker.enterprisedb.com","username":"k8s"},"imageName":"edb-postgres-for-cloudnativepg-global-cluster","imagePullPolicy":"IfNotPresent","imageTag":"","repository":""}` | operator image configuration |

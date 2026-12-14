@@ -3,7 +3,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.22.0
+    controller-gen.kubebuilder.io/version: v0.23.0
     helm.sh/resource-policy: keep
   labels:
     app.kubernetes.io/name: pgd-operator
@@ -94,7 +94,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.22.0
+    controller-gen.kubebuilder.io/version: v0.23.0
     helm.sh/resource-policy: keep
   labels:
     app.kubernetes.io/name: pgd-operator
@@ -184,7 +184,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.22.0
+    controller-gen.kubebuilder.io/version: v0.23.0
     helm.sh/resource-policy: keep
   labels:
     app.kubernetes.io/name: pgd-operator
@@ -268,7 +268,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    controller-gen.kubebuilder.io/version: v0.22.0
+    controller-gen.kubebuilder.io/version: v0.23.0
     helm.sh/resource-policy: keep
   labels:
     app.kubernetes.io/name: pgd-operator
@@ -445,12 +445,13 @@ spec:
                                 description: |-
                                   Compress a backup file (a tar file per tablespace) while streaming it
                                   to the object store. Available options are empty string (no
-                                  compression, default), `gzip`, `bzip2`, `lz4`, and `snappy`.
+                                  compression, default), `gzip`, `bzip2`, `lz4`, `snappy`, and `zstd`.
                                 enum:
                                 - bzip2
                                 - gzip
                                 - lz4
                                 - snappy
+                                - zstd
                                 type: string
                               encryption:
                                 description: |-
@@ -556,6 +557,16 @@ spec:
                               HistoryTags is a list of key value pairs that will be passed to the
                               Barman --history-tags option.
                             type: object
+                          s3AddressingStyle:
+                            description: |-
+                              How bucket names appear in S3 requests: `virtual` (bucket.endpoint/key),
+                              `path` (endpoint/bucket/key) or `auto` (boto3 decides, same as unset).
+                              Requires s3Credentials and Barman 3.18 or later.
+                            enum:
+                            - auto
+                            - virtual
+                            - path
+                            type: string
                           s3Credentials:
                             description: The credentials to use to upload data to
                               S3
@@ -606,6 +617,26 @@ spec:
                                 type: object
                               sessionToken:
                                 description: The references to the session key
+                                properties:
+                                  key:
+                                    description: The key to select
+                                    type: string
+                                  name:
+                                    description: Name of the referent.
+                                    type: string
+                                required:
+                                - key
+                                - name
+                                type: object
+                              sseCustomerKey:
+                                description: |-
+                                  Reference to the secret holding the key for Server-Side Encryption with
+                                  Customer-provided keys (SSE-C): a base64-encoded 256-bit AES key.
+                                  barman-cloud uses it to encrypt the objects it uploads and to read them
+                                  back. Meant for S3-compatible providers that only support SSE-C
+                                  (e.g. Hetzner Object Storage). Cannot be combined with `encryption`.
+                                  Works with any authentication method. Changing the key makes the
+                                  existing objects unreadable: use a new `destinationPath` or `serverName`.
                                 properties:
                                   key:
                                     description: The key to select
@@ -709,6 +740,11 @@ spec:
                         required:
                         - destinationPath
                         type: object
+                        x-kubernetes-validations:
+                        - fieldPath: .s3AddressingStyle
+                          message: s3AddressingStyle requires s3Credentials
+                          reason: FieldValueForbidden
+                          rule: '!has(self.s3AddressingStyle) || has(self.s3Credentials)'
                       retentionPolicy:
                         description: |-
                           RetentionPolicy is the retention policy to be used for backups
@@ -4570,7 +4606,7 @@ spec:
                               default: true
                               description: |-
                                 Whether a role "inherits" the privileges of roles it is a member of.
-                                Defaults is `true`.
+                                Default is `true`.
                               type: boolean
                             login:
                               description: |-
@@ -5771,7 +5807,11 @@ spec:
                                 type: string
                               type: array
                             name:
-                              description: The name of the extension, required
+                              description: |-
+                                The name of the extension, required. The limit of 59 characters
+                                leaves room for the prefix the operator adds when deriving the
+                                extension's Kubernetes Volume name (capped at 63 characters).
+                              maxLength: 59
                               minLength: 1
                               pattern: ^[a-z0-9]([-a-z0-9_]*[a-z0-9])?$
                               type: string
@@ -5779,6 +5819,9 @@ spec:
                           - name
                           type: object
                         type: array
+                        x-kubernetes-list-map-keys:
+                        - name
+                        x-kubernetes-list-type: map
                       ldap:
                         description: Options to specify LDAP configuration
                         properties:
@@ -5860,7 +5903,10 @@ spec:
                       pg_hba:
                         description: |-
                           PostgreSQL Host Based Authentication rules (lines to be appended
-                          to the pg_hba.conf file)
+                          to the pg_hba.conf file).
+                          Use the ${podselector:NAME} syntax to reference a pod selector;
+                          the rule will be expanded for each Pod IP matching that selector
+                          (only available in 1.31 or later).
                         items:
                           type: string
                         type: array
@@ -5942,6 +5988,26 @@ spec:
                             - any
                             - first
                             type: string
+                          nodeFailureDomainKeys:
+                            description: |-
+                              NodeFailureDomainKeys is a list of Node label keys used to define
+                              failure domains. The values are read exclusively from the labels of the
+                              Node hosting each instance Pod: when a Node cannot be found (for
+                              example, drained or deleted after the Pod was scheduled), the whole
+                              topology extraction fails and the constraint is not applied. When set,
+                              the operator selects synchronous replicas from instances running on
+                              nodes whose label values differ from the primary's node for all the
+                              specified keys, so that synchronous replication spans failure domains
+                              such as availability zones or regions.
+                              When the replicas in failure domains different from the primary's are
+                              not enough to satisfy the configured number of synchronous standbys,
+                              the constraint is not applied and synchronous replicas are selected as
+                              if this field were not set.
+                              Mutually exclusive with `podFailureDomainKeys`.
+                              Only available in 1.31 or later
+                            items:
+                              type: string
+                            type: array
                           number:
                             description: |-
                               Specifies the number of synchronous standby servers that
@@ -5951,6 +6017,29 @@ spec:
                             - message: The number of synchronous replicas should be
                                 greater than zero
                               rule: self > 0
+                          podFailureDomainKeys:
+                            description: |-
+                              PodFailureDomainKeys is a list of Pod label keys used to define failure
+                              domains. The values are read exclusively from the labels of each
+                              instance Pod: a listed label that is not present on the Pod makes the
+                              whole topology extraction fail, so that the constraint is not applied,
+                              and the Node hosting the Pod is never consulted. When
+                              set, the operator selects synchronous replicas from instances whose
+                              label values differ from the primary's for all the specified keys, so
+                              that synchronous replication spans failure domains such as availability
+                              zones or regions. Starting from Kubernetes 1.35, the
+                              `topology.kubernetes.io/zone` and `topology.kubernetes.io/region`
+                              labels are automatically copied from the Node onto each Pod at
+                              scheduling time.
+                              When the replicas in failure domains different from the primary's are
+                              not enough to satisfy the configured number of synchronous standbys,
+                              the constraint is not applied and synchronous replicas are selected as
+                              if this field were not set.
+                              Mutually exclusive with `nodeFailureDomainKeys`.
+                              Only available in 1.31 or later
+                            items:
+                              type: string
+                            type: array
                           standbyNamesPost:
                             description: |-
                               A user-defined list of application names to be added to
@@ -5977,7 +6066,19 @@ spec:
                           rule: self.dataDurability!='preferred' || ((!has(self.standbyNamesPre)
                             || self.standbyNamesPre.size()==0) && (!has(self.standbyNamesPost)
                             || self.standbyNamesPost.size()==0))
+                        - message: podFailureDomainKeys and nodeFailureDomainKeys
+                            are mutually exclusive
+                          rule: '!(has(self.podFailureDomainKeys) && self.podFailureDomainKeys.size()
+                            > 0 && has(self.nodeFailureDomainKeys) && self.nodeFailureDomainKeys.size()
+                            > 0)'
                     type: object
+                    x-kubernetes-validations:
+                    - message: syncReplicaElectionConstraint and synchronous failure
+                        domain keys are mutually exclusive
+                      rule: '!(has(self.syncReplicaElectionConstraint) && self.syncReplicaElectionConstraint.enabled
+                        && has(self.synchronous) && ((has(self.synchronous.podFailureDomainKeys)
+                        && self.synchronous.podFailureDomainKeys.size() > 0) || (has(self.synchronous.nodeFailureDomainKeys)
+                        && self.synchronous.nodeFailureDomainKeys.size() > 0)))'
                   projectedVolumeTemplate:
                     description: |-
                       Template to be used to define projected volumes, projected volumes will be mounted
@@ -7530,26 +7631,30 @@ spec:
                             domain:
                               description: |-
                                 Contains the domain name of by all services in the PGDGroup. It is responsibility of the user to ensure that the
-                                value specified here matches with the rendered nodeServiceTemplate and groupServiceTemplate
+                                value specified here matches with the rendered nodeServiceTemplate and groupServiceTemplate.
+                                In spec.connectivity.dns it cannot be changed after the PGDGroup is created.
                               type: string
                             hostSuffix:
                               description: |-
                                 Contains an optional suffix to add to all the service names in the PGDGroup. The meaning of this setting it to
                                 allow the user to easily mark all the services created in a location for routing purpose
-                                (i.e., add a generic rule to CoreDNS to rewrite some service suffixes as local)
+                                (i.e., add a generic rule to CoreDNS to rewrite some service suffixes as local).
+                                In spec.connectivity.dns it cannot be changed after the PGDGroup is created.
                               type: string
                           type: object
                         type: array
                       domain:
                         description: |-
                           Contains the domain name of by all services in the PGDGroup. It is responsibility of the user to ensure that the
-                          value specified here matches with the rendered nodeServiceTemplate and groupServiceTemplate
+                          value specified here matches with the rendered nodeServiceTemplate and groupServiceTemplate.
+                          In spec.connectivity.dns it cannot be changed after the PGDGroup is created.
                         type: string
                       hostSuffix:
                         description: |-
                           Contains an optional suffix to add to all the service names in the PGDGroup. The meaning of this setting it to
                           allow the user to easily mark all the services created in a location for routing purpose
-                          (i.e., add a generic rule to CoreDNS to rewrite some service suffixes as local)
+                          (i.e., add a generic rule to CoreDNS to rewrite some service suffixes as local).
+                          In spec.connectivity.dns it cannot be changed after the PGDGroup is created.
                         type: string
                     type: object
                   groupServiceTemplate:
@@ -7926,8 +8031,11 @@ spec:
                         type: object
                       updateStrategy:
                         default: patch
-                        description: UpdateStrategy indicates how to update the services
-                          generated by this template.
+                        description: |-
+                          UpdateStrategy indicates how to update the services generated by this template.
+                          A service is updated when the labels, annotations or spec of this
+                          template change; with "replace", it is recreated. A change to the
+                          inherited metadata of the PGDGroup updates it in place with both strategies.
                         enum:
                         - patch
                         - replace
@@ -8309,8 +8417,11 @@ spec:
                         type: object
                       updateStrategy:
                         default: patch
-                        description: UpdateStrategy indicates how to update the services
-                          generated by this template.
+                        description: |-
+                          UpdateStrategy indicates how to update the services generated by this template.
+                          A service is updated when the labels, annotations or spec of this
+                          template change; with "replace", it is recreated. A change to the
+                          inherited metadata of the PGDGroup updates it in place with both strategies.
                         enum:
                         - patch
                         - replace
@@ -8694,8 +8805,11 @@ spec:
                         type: object
                       updateStrategy:
                         default: patch
-                        description: UpdateStrategy indicates how to update the services
-                          generated by this template.
+                        description: |-
+                          UpdateStrategy indicates how to update the services generated by this template.
+                          A service is updated when the labels, annotations or spec of this
+                          template change; with "replace", it is recreated. A change to the
+                          inherited metadata of the PGDGroup updates it in place with both strategies.
                         enum:
                         - patch
                         - replace
@@ -9079,8 +9193,11 @@ spec:
                         type: object
                       updateStrategy:
                         default: patch
-                        description: UpdateStrategy indicates how to update the services
-                          generated by this template.
+                        description: |-
+                          UpdateStrategy indicates how to update the services generated by this template.
+                          A service is updated when the labels, annotations or spec of this
+                          template change; with "replace", it is recreated. A change to the
+                          inherited metadata of the PGDGroup updates it in place with both strategies.
                         enum:
                         - patch
                         - replace
@@ -9984,7 +10101,8 @@ spec:
                       Even if provided, the following parameters will be overridden with default values:
                       `application_name`, `sslmode`, `dbname` and `user`.
                       The following parameters should not be provided nor used, as they are not even
-                      overridden with defaults:`sslkey`, `sslcert`, `sslrootcert`
+                      overridden with defaults:`sslkey`, `sslcert`, `sslrootcert`.
+                      Ignored when `parentGroup.create` is true.
                     items:
                       additionalProperties:
                         type: string
@@ -11426,12 +11544,13 @@ spec:
                             description: |-
                               Compress a backup file (a tar file per tablespace) while streaming it
                               to the object store. Available options are empty string (no
-                              compression, default), `gzip`, `bzip2`, `lz4`, and `snappy`.
+                              compression, default), `gzip`, `bzip2`, `lz4`, `snappy`, and `zstd`.
                             enum:
                             - bzip2
                             - gzip
                             - lz4
                             - snappy
+                            - zstd
                             type: string
                           encryption:
                             description: |-
@@ -11537,6 +11656,16 @@ spec:
                           HistoryTags is a list of key value pairs that will be passed to the
                           Barman --history-tags option.
                         type: object
+                      s3AddressingStyle:
+                        description: |-
+                          How bucket names appear in S3 requests: `virtual` (bucket.endpoint/key),
+                          `path` (endpoint/bucket/key) or `auto` (boto3 decides, same as unset).
+                          Requires s3Credentials and Barman 3.18 or later.
+                        enum:
+                        - auto
+                        - virtual
+                        - path
+                        type: string
                       s3Credentials:
                         description: The credentials to use to upload data to S3
                         properties:
@@ -11586,6 +11715,26 @@ spec:
                             type: object
                           sessionToken:
                             description: The references to the session key
+                            properties:
+                              key:
+                                description: The key to select
+                                type: string
+                              name:
+                                description: Name of the referent.
+                                type: string
+                            required:
+                            - key
+                            - name
+                            type: object
+                          sseCustomerKey:
+                            description: |-
+                              Reference to the secret holding the key for Server-Side Encryption with
+                              Customer-provided keys (SSE-C): a base64-encoded 256-bit AES key.
+                              barman-cloud uses it to encrypt the objects it uploads and to read them
+                              back. Meant for S3-compatible providers that only support SSE-C
+                              (e.g. Hetzner Object Storage). Cannot be combined with `encryption`.
+                              Works with any authentication method. Changing the key makes the
+                              existing objects unreadable: use a new `destinationPath` or `serverName`.
                             properties:
                               key:
                                 description: The key to select
@@ -11689,6 +11838,11 @@ spec:
                     required:
                     - destinationPath
                     type: object
+                    x-kubernetes-validations:
+                    - fieldPath: .s3AddressingStyle
+                      message: s3AddressingStyle requires s3Credentials
+                      reason: FieldValueForbidden
+                      rule: '!has(self.s3AddressingStyle) || has(self.s3Credentials)'
                   plugin:
                     description: Plugin contains the configuration for plugin used
                       to restore
@@ -13178,7 +13332,7 @@ spec:
                               default: true
                               description: |-
                                 Whether a role "inherits" the privileges of roles it is a member of.
-                                Defaults is `true`.
+                                Default is `true`.
                               type: boolean
                             login:
                               description: |-
@@ -14363,7 +14517,11 @@ spec:
                                 type: string
                               type: array
                             name:
-                              description: The name of the extension, required
+                              description: |-
+                                The name of the extension, required. The limit of 59 characters
+                                leaves room for the prefix the operator adds when deriving the
+                                extension's Kubernetes Volume name (capped at 63 characters).
+                              maxLength: 59
                               minLength: 1
                               pattern: ^[a-z0-9]([-a-z0-9_]*[a-z0-9])?$
                               type: string
@@ -14371,6 +14529,9 @@ spec:
                           - name
                           type: object
                         type: array
+                        x-kubernetes-list-map-keys:
+                        - name
+                        x-kubernetes-list-type: map
                       ldap:
                         description: Options to specify LDAP configuration
                         properties:
@@ -14452,7 +14613,10 @@ spec:
                       pg_hba:
                         description: |-
                           PostgreSQL Host Based Authentication rules (lines to be appended
-                          to the pg_hba.conf file)
+                          to the pg_hba.conf file).
+                          Use the ${podselector:NAME} syntax to reference a pod selector;
+                          the rule will be expanded for each Pod IP matching that selector
+                          (only available in 1.31 or later).
                         items:
                           type: string
                         type: array
@@ -14534,6 +14698,26 @@ spec:
                             - any
                             - first
                             type: string
+                          nodeFailureDomainKeys:
+                            description: |-
+                              NodeFailureDomainKeys is a list of Node label keys used to define
+                              failure domains. The values are read exclusively from the labels of the
+                              Node hosting each instance Pod: when a Node cannot be found (for
+                              example, drained or deleted after the Pod was scheduled), the whole
+                              topology extraction fails and the constraint is not applied. When set,
+                              the operator selects synchronous replicas from instances running on
+                              nodes whose label values differ from the primary's node for all the
+                              specified keys, so that synchronous replication spans failure domains
+                              such as availability zones or regions.
+                              When the replicas in failure domains different from the primary's are
+                              not enough to satisfy the configured number of synchronous standbys,
+                              the constraint is not applied and synchronous replicas are selected as
+                              if this field were not set.
+                              Mutually exclusive with `podFailureDomainKeys`.
+                              Only available in 1.31 or later
+                            items:
+                              type: string
+                            type: array
                           number:
                             description: |-
                               Specifies the number of synchronous standby servers that
@@ -14543,6 +14727,29 @@ spec:
                             - message: The number of synchronous replicas should be
                                 greater than zero
                               rule: self > 0
+                          podFailureDomainKeys:
+                            description: |-
+                              PodFailureDomainKeys is a list of Pod label keys used to define failure
+                              domains. The values are read exclusively from the labels of each
+                              instance Pod: a listed label that is not present on the Pod makes the
+                              whole topology extraction fail, so that the constraint is not applied,
+                              and the Node hosting the Pod is never consulted. When
+                              set, the operator selects synchronous replicas from instances whose
+                              label values differ from the primary's for all the specified keys, so
+                              that synchronous replication spans failure domains such as availability
+                              zones or regions. Starting from Kubernetes 1.35, the
+                              `topology.kubernetes.io/zone` and `topology.kubernetes.io/region`
+                              labels are automatically copied from the Node onto each Pod at
+                              scheduling time.
+                              When the replicas in failure domains different from the primary's are
+                              not enough to satisfy the configured number of synchronous standbys,
+                              the constraint is not applied and synchronous replicas are selected as
+                              if this field were not set.
+                              Mutually exclusive with `nodeFailureDomainKeys`.
+                              Only available in 1.31 or later
+                            items:
+                              type: string
+                            type: array
                           standbyNamesPost:
                             description: |-
                               A user-defined list of application names to be added to
@@ -14569,7 +14776,19 @@ spec:
                           rule: self.dataDurability!='preferred' || ((!has(self.standbyNamesPre)
                             || self.standbyNamesPre.size()==0) && (!has(self.standbyNamesPost)
                             || self.standbyNamesPost.size()==0))
+                        - message: podFailureDomainKeys and nodeFailureDomainKeys
+                            are mutually exclusive
+                          rule: '!(has(self.podFailureDomainKeys) && self.podFailureDomainKeys.size()
+                            > 0 && has(self.nodeFailureDomainKeys) && self.nodeFailureDomainKeys.size()
+                            > 0)'
                     type: object
+                    x-kubernetes-validations:
+                    - message: syncReplicaElectionConstraint and synchronous failure
+                        domain keys are mutually exclusive
+                      rule: '!(has(self.syncReplicaElectionConstraint) && self.syncReplicaElectionConstraint.enabled
+                        && has(self.synchronous) && ((has(self.synchronous.podFailureDomainKeys)
+                        && self.synchronous.podFailureDomainKeys.size() > 0) || (has(self.synchronous.nodeFailureDomainKeys)
+                        && self.synchronous.nodeFailureDomainKeys.size() > 0)))'
                   projectedVolumeTemplate:
                     description: |-
                       Template to be used to define projected volumes, projected volumes will be mounted
